@@ -1,4 +1,18 @@
-class Student:
+class MathMixin:
+
+    def get_average_grade(self, grades):
+        if grades:
+            total_sum = 0
+            total_count = 0
+            for grade in grades:
+                total_sum += sum(grade)
+                total_count += len(grade)
+            return total_sum / total_count
+        else:
+            return 0
+
+
+class Student(MathMixin):
     def __init__(self, name, surname, gender):
         self.name = name
         self.surname = surname
@@ -11,25 +25,39 @@ class Student:
         return (
             f"Имя: {self.name}\n"
             f"Фамилия: {self.surname}\n"
-            f"Средняя оценка за домашние задания: {self.get_average_grade()}\n"
+            f"Средняя оценка за домашние задания: {self.get_average_grade(self.grades.values())}\n"
             f'Курсы в процессе изучения: {", ".join(self.courses_in_progress)}\n'
             f'Завершенные курсы: {", ".join(self.finished_courses)}\n'
         )
 
-    def get_average_grade(self):
-        if self.grades:
-            total_sum = 0
-            total_count = 0
-            for grades in self.grades.values():
-                total_sum += sum(grades)
-                total_count += len(grades)
-            return total_sum / total_count
+    def __eq__(self, other):
+        if not isinstance(other, Student):
+            return False
         else:
-            return 0
+            return (
+                self.get_average_grade(self.grades.values()) == other.get_average_grade(other.grades.values())
+            )
+
+    def __lt__(self, other):
+        if not isinstance(other, Student):
+            return False
+        else:
+            return (
+                self.get_average_grade(self.grades.values()) < other.get_average_grade(other.grades.values())
+            )
+
+    def __gt__(self, other):
+        if not isinstance(other, Student):
+            return False
+        else:
+            return (
+                self.get_average_grade(self.grades.values()) > other.get_average_grade(other.grades.values())
+            )
+
 
     def rate_lecture(self, lecturer, course, grade):
         if (
-            (course in self.courses_in_progress or course in self.finished_courses)
+            course in self.courses_in_progress
             and isinstance(lecturer, Lecturer)
             and course in lecturer.courses_attached
         ):
@@ -48,10 +76,11 @@ class Mentor:
         self.courses_attached = []
 
     def __str__(self):
-        return f"Имя: {self.name}\n{self.surname}"
+        return (f"Имя: {self.name}\n"
+                f"Фамилия: {self.surname}")
 
 
-class Lecturer(Mentor):
+class Lecturer(Mentor,MathMixin):
     def __init__(self, name, surname):
         super().__init__(name, surname)
         self.courses_attached = []
@@ -61,19 +90,32 @@ class Lecturer(Mentor):
         return (
             f"Имя: {self.name}\n"
             f"Фамилия: {self.surname}\n"
-            f"Средняя оценка за лекции: {self.get_average_grade()}"
+            f"Средняя оценка за лекции: {self.get_average_grade(self.grades.values())}"
         )
 
-    def get_average_grade(self):
-        if self.grades:
-            total_sum = 0
-            total_count = 0
-            for grades in self.grades.values():
-                total_sum += sum(grades)
-                total_count += len(grades)
-            return total_sum / total_count
+    def __eq__(self, other):
+        if not isinstance(other, Lecturer):
+            return False
         else:
-            return 0
+            return (
+                self.get_average_grade(self.grades.values()) == other.get_average_grade(other.grades.values())
+            )
+
+    def __lt__(self, other):
+        if not isinstance(other, Lecturer):
+            return False
+        else:
+            return (
+                self.get_average_grade(self.grades.values()) < other.get_average_grade(other.grades.values())
+            )
+
+    def __gt__(self, other):
+        if not isinstance(other, Lecturer):
+            return False
+        else:
+            return (
+                self.get_average_grade(self.grades.values()) > other.get_average_grade(other.grades.values())
+            )
 
 
 class Reviewer(Mentor):
@@ -153,45 +195,49 @@ reviewer_2.courses_attached = ["Java"]
 # endregion
 
 # region Проверка выставления оценок лекторам через студентов
+
 res1 = student_1.rate_lecture(lecturer_1, "Git", 6)  # Оценка добавится
-res2 = student_1.rate_lecture(lecturer_1, "Python", 9)  # Оценка добавится
+res2 = student_2.rate_lecture(lecturer_1, "Python", 9)  # Оценка добавится
 res3 = student_1.rate_lecture(lecturer_2, "Git", 9)  # Оценка добавится
-res4 = student_2.rate_lecture(lecturer_2, "Java", 8)  # Оценка добавится
+res4 = student_2.rate_lecture(lecturer_2, "Java", 8)  # Ошибка (курс не в процессе изучения)
 res5 = student_2.rate_lecture(lecturer_2, "Python", 10)  # Ошибка (курс не у студента)
+res6 = student_1.rate_lecture(lecturer_1, "Python", 9) # Ошибка (курс не в процессе изучения)
 # endregion
 
 # print(lecturer_1.grades)
 # print(lecturer_2.grades)
 
 # region Проверка выставления оценок студентам через ревьюеров
-res6 = reviewer_1.rate_hw(student_1, "Git", 6)  # Оценка добавится
-res7 = reviewer_1.rate_hw(student_1, "Python", 9) # Оценка не добавится. Курс не в процессе изучения
-res8 =  reviewer_2.rate_hw(student_1, "Java", 8) # Оценка добавится
-res9 = reviewer_2.rate_hw(student_1, "Python", 10) #Оценка не добавитсяю. Ревьювер не курирует данный курс
-res10 = reviewer_1.rate_hw(student_2, "Git", 10)
+res7 = reviewer_1.rate_hw(student_1, "Git", 6)  # Оценка добавится
+res8 = reviewer_1.rate_hw(student_1, "Python", 9) # Оценка не добавится. Курс не в процессе изучения
+res9 =  reviewer_2.rate_hw(student_1, "Java", 8) # Оценка добавится
+res10 = reviewer_2.rate_hw(student_1, "Python", 10) #Оценка не добавитсяю. Ревьювер не курирует данный курс
+res11 = reviewer_1.rate_hw(student_2, "Git", 10)
 # endregion
 
 # # Проверка сравнения средних баллов студентов
-# print(student_1.get_average_grade() == student_2.get_average_grade()) # False
-# print(student_1.get_average_grade() < student_2.get_average_grade()) #True
+# print(student_1 == student_2) #False
+# print(student_1 < student_2) #True
+# print(student_1 > student_2) #False
 
 # Проверка сравнения средних баллов лекторов
-# print(lecturer_1.get_average_grade() < lecturer_2.get_average_grade()) #True
-# print(lecturer_2.get_average_grade() == lecturer_1.get_average_grade()) #False
+# print(lecturer_1 < lecturer_2) #True
+# print(lecturer_2 == lecturer_1) #False
+# print(lecturer_1 > lecturer_2) #False
 
 # Проверка метода __str__ у классов
 # print(student_1.__str__())
 # print(lecturer_1.__str__())
 # print(reviewer_1.__str__())
 
-# Проверка метода get_average_students_grade
+# # Проверка метода get_average_students_grade
 # student_list = [student_1, student_2]
 # print(get_average_students_grade(student_list, "Python")) # Ошибка
-# print(get_average_students_grade(student_list, "Git")) # 6.0
+# print(get_average_students_grade(student_list, "Git")) # 8.0
 # print(get_average_students_grade(student_list, "Java")) # 8.0
 
 # Проверка метода get_average_lecturer_grade
 # lecturer_list = [lecturer_1, lecturer_2]
-# print(get_average_lecturer_grade(lecturer_list, "Python"))
-# print(get_average_lecturer_grade(lecturer_list, "Java"))
-# print(get_average_lecturer_grade(lecturer_list, "Git"))
+# print(get_average_lecturer_grade(lecturer_list, "Python")) # 9.0
+# print(get_average_lecturer_grade(lecturer_list, "Java")) # Ошибка (нет оценок)
+# print(get_average_lecturer_grade(lecturer_list, "Git")) # 7.5
